@@ -2,6 +2,7 @@ mod roles;
 mod companies;
 mod plants;
 mod production_lines;
+mod shifts;
 
 use laravel::db::seeder;
 
@@ -11,6 +12,7 @@ pub async fn database() -> laravel::Result<()> {
     companies::companies().await?;
     plants::plants().await?;
     production_lines::production_lines().await?;
+    shifts::shifts().await?;
 
     Ok(())
 }
