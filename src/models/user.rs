@@ -1,21 +1,30 @@
 use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
-use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
+
+use crate::models::Role;
 
 #[model]
 #[derive(Authenticatable)]
 pub struct User {
     pub id: u64,
+    pub role_id: Option<u64>,
     pub name: String,
     pub email: String,
     pub email_verified_at: Option<Timestamp>,
+
     #[serde(skip)]
     pub password: PasswordHash,
+
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
+
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+
+    #[belongs_to]
+    pub role: BelongsTo<Option<Role>>,
 }
 
 #[factory(User)]
