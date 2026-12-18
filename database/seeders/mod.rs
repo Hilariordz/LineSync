@@ -3,6 +3,7 @@ mod companies;
 mod plants;
 mod production_lines;
 mod shifts;
+mod users;
 
 use laravel::db::seeder;
 
@@ -13,6 +14,7 @@ pub async fn database() -> laravel::Result<()> {
     plants::plants().await?;
     production_lines::production_lines().await?;
     shifts::shifts().await?;
+    users::users().await?;
 
     Ok(())
 }
