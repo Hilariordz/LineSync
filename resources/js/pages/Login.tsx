@@ -1,5 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
+import toast from 'react-hot-toast';
 import {
     Mail,
     LockKeyhole,
@@ -7,6 +8,7 @@ import {
     EyeOff,
     ArrowRight,
     LoaderCircle,
+    Check,
 } from 'lucide-react';
 
 import Logo from '../components/Logo';
@@ -24,8 +26,40 @@ export default function Login() {
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
+        if (processing) return;
+
         post('/login', {
-            onFinish: () => reset('password'),
+            onStart: () => {
+                toast.loading('Iniciando sesión...', {
+                    id: 'login',
+                });
+            },
+
+            onSuccess: (page) => {
+                if (page.component !== 'Login') {
+                    toast.success('Sesión iniciada correctamente', {
+                        id: 'login',
+                    });
+                } else {
+                    toast.dismiss('login');
+                }
+            },
+
+            onError: () => {
+                toast.error('Verifica tu correo electrónico y contraseña.', {
+                    id: 'login',
+                });
+            },
+
+            onCancel: () => {
+                toast.dismiss('login');
+            },
+
+            onFinish: () => {
+                reset('password');
+
+                toast.dismiss('login-loading');
+            },
         });
     }
 
@@ -44,7 +78,7 @@ export default function Login() {
                     </header>
 
                     <div className="flex flex-1 items-center justify-center py-16">
-                        <div className="w-full max-w-sm">
+                        <div className="animate-login w-full max-w-sm">
                             <h1 className="text-4xl font-semibold tracking-tight">
                                 Iniciar sesión
                             </h1>
@@ -65,11 +99,11 @@ export default function Login() {
                                         Correo electrónico
                                     </label>
 
-                                    <div className="relative">
+                                    <div className="group relative">
                                         <Mail
                                             size={19}
                                             strokeWidth={1.6}
-                                            className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted"
+                                            className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted transition-colors duration-200 group-focus-within:text-primary"
                                         />
 
                                         <input
@@ -83,7 +117,8 @@ export default function Login() {
                                                 setData('email', e.target.value)
                                             }
                                             required
-                                            className="h-13 w-full rounded-lg border border-border bg-transparent pr-4 pl-12 text-sm text-white outline-none transition-all duration-200 placeholder:text-zinc-500 hover:border-zinc-600 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                            aria-invalid={Boolean(errors.email)}
+                                            className="h-13 w-full rounded-lg border border-border bg-surface pr-4 pl-12 text-sm text-white outline-none transition-all duration-200 placeholder:text-zinc-400 hover:border-zinc-600 focus:border-primary focus:ring-3 focus:ring-primary/15 aria-invalid:border-red-500"
                                         />
                                     </div>
 
@@ -105,11 +140,11 @@ export default function Login() {
                                         Contraseña
                                     </label>
 
-                                    <div className="relative">
+                                    <div className="group relative">
                                         <LockKeyhole
                                             size={19}
                                             strokeWidth={1.6}
-                                            className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted"
+                                            className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted transition-colors duration-200 group-focus-within:text-primary"
                                         />
 
                                         <input
@@ -123,7 +158,8 @@ export default function Login() {
                                                 setData('password', e.target.value)
                                             }
                                             required
-                                            className="h-13 w-full rounded-lg border border-border bg-transparent px-12 text-sm text-white outline-none transition-all duration-200 placeholder:text-zinc-500 hover:border-zinc-600 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                            aria-invalid={Boolean(errors.password)}
+                                            className="h-13 w-full rounded-lg border border-border bg-surface px-12 text-sm text-white outline-none transition-all duration-200 placeholder:text-zinc-400 hover:border-zinc-600 focus:border-primary focus:ring-3 focus:ring-primary/15 aria-invalid:border-red-500"
                                         />
 
                                         <button
@@ -136,18 +172,12 @@ export default function Login() {
                                                     ? 'Ocultar contraseña'
                                                     : 'Mostrar contraseña'
                                             }
-                                            className="absolute top-1/2 right-4 -translate-y-1/2 text-muted transition-colors duration-200 hover:text-white"
+                                            className="absolute top-1/2 right-3 -translate-y-1/2 rounded-md p-1 text-muted transition-colors duration-200 hover:text-white"
                                         >
                                             {showPassword ? (
-                                                <EyeOff
-                                                    size={19}
-                                                    strokeWidth={1.6}
-                                                />
+                                                <EyeOff size={19} strokeWidth={1.6} />
                                             ) : (
-                                                <Eye
-                                                    size={19}
-                                                    strokeWidth={1.6}
-                                                />
+                                                <Eye size={19} strokeWidth={1.6} />
                                             )}
                                         </button>
                                     </div>
@@ -162,18 +192,26 @@ export default function Login() {
                                     )}
                                 </div>
 
-                                <label className="flex w-fit cursor-pointer items-center gap-2.5">
-                                    <input
-                                        type="checkbox"
-                                        name="remember"
-                                        checked={data.remember}
-                                        onChange={(e) =>
-                                            setData('remember', e.target.checked)
-                                        }
-                                        className="size-4 cursor-pointer accent-primary"
-                                    />
+                                <label className="group flex w-fit cursor-pointer items-center gap-3">
+                                    <span className="relative flex size-4.5 items-center justify-center">
+                                        <input
+                                            type="checkbox"
+                                            name="remember"
+                                            checked={data.remember}
+                                            onChange={(e) =>
+                                                setData('remember', e.target.checked)
+                                            }
+                                            className="peer size-4.5 cursor-pointer appearance-none rounded-[5px] border border-zinc-600 bg-surface transition-all duration-200 checked:border-primary checked:bg-primary focus-visible:ring-2 focus-visible:ring-primary/50"
+                                        />
 
-                                    <span className="text-sm text-muted transition-colors duration-200 hover:text-white">
+                                        <Check
+                                            size={13}
+                                            strokeWidth={3}
+                                            className="pointer-events-none absolute scale-50 text-white opacity-0 transition-all duration-200 peer-checked:scale-100 peer-checked:opacity-100"
+                                        />
+                                    </span>
+
+                                    <span className="text-sm text-muted transition-colors duration-200 group-hover:text-white">
                                         Recordar sesión
                                     </span>
                                 </label>
@@ -181,7 +219,7 @@ export default function Login() {
                                 <button
                                     type="submit"
                                     disabled={processing}
-                                    className="group flex h-13 w-full items-center justify-center gap-3 rounded-lg bg-primary text-sm font-semibold text-white transition-all duration-200 hover:bg-primary-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                                    className="group flex h-13 w-full items-center justify-center gap-3 rounded-lg bg-primary text-sm font-semibold text-white transition-all duration-200 hover:bg-primary-hover hover:shadow-lg hover:shadow-primary/15 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
                                 >
                                     {processing ? (
                                         <>
@@ -194,6 +232,7 @@ export default function Login() {
                                     ) : (
                                         <>
                                             Iniciar sesión
+
                                             <ArrowRight
                                                 size={18}
                                                 className="transition-transform duration-200 group-hover:translate-x-1"
@@ -205,7 +244,7 @@ export default function Login() {
                         </div>
                     </div>
 
-                    <footer className="text-xs text-zinc-500">
+                    <footer className="text-xs text-zinc-400">
                         © {new Date().getFullYear()} LineSync. Todos los derechos
                         reservados.
                     </footer>
@@ -220,14 +259,13 @@ export default function Login() {
                         }}
                     />
 
-                    <div className="absolute inset-0 bg-linear-to-r from-black/80 via-black/40 to-black/20" />
+                    <div className="absolute inset-0 bg-linear-to-r from-black/85 via-black/50 to-black/20" />
 
                     <div className="absolute inset-0 bg-linear-to-t from-black/70 via-transparent to-black/20" />
 
                     <div className="relative flex h-full items-center px-16 xl:px-24">
-                        <div className="max-w-lg">
-
-                            <h2 className="text-5xl leading-tight font-medium tracking-tight xl:text-6xl">
+                        <div className="animate-login max-w-lg">
+                            <h2 className="text-5xl leading-[1.12] font-medium tracking-tight xl:text-6xl">
                                 Cada hora
                                 <br />
                                 cuenta.
