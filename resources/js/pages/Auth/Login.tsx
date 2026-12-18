@@ -11,7 +11,7 @@ import {
     Check,
 } from 'lucide-react';
 
-import Logo from '../components/Logo';
+import Logo from '../../components/Logo';
 
 export default function Login() {
     const [showPassword, setShowPassword] = useState(false);
@@ -31,33 +31,32 @@ export default function Login() {
         post('/login', {
             onStart: () => {
                 toast.loading('Iniciando sesión...', {
-                    id: 'login',
+                    id: 'login-loading',
                 });
             },
 
             onSuccess: (page) => {
-                if (page.component !== 'Login') {
+                if (
+                    [
+                        'Admin/Dashboard',
+                        'Supervisor/Dashboard',
+                        'Leader/Dashboard',
+                    ].includes(page.component)
+                ) {
                     toast.success('Sesión iniciada correctamente', {
-                        id: 'login',
+                        id: 'login-success',
                     });
-                } else {
-                    toast.dismiss('login');
                 }
             },
 
             onError: () => {
                 toast.error('Verifica tu correo electrónico y contraseña.', {
-                    id: 'login',
+                    id: 'login-error',
                 });
-            },
-
-            onCancel: () => {
-                toast.dismiss('login');
             },
 
             onFinish: () => {
                 reset('password');
-
                 toast.dismiss('login-loading');
             },
         });
