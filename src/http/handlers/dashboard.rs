@@ -1,19 +1,44 @@
+use laravel::auth::Authenticated;
 use laravel::inertia::{self, Page, props};
+use serde_json::json;
 
-pub async fn admin() -> Page {
+use crate::models::User;
+
+pub async fn admin(user: Authenticated<User>) -> Page {
     inertia::render("Admin/Dashboard", props! {
-        title => "Administración"
+        title => "Administración",
+        auth => json!({
+            "id": user.id,
+            "name": &user.name,
+            "email": &user.email,
+            "role": "Administrador",
+            "slug": "admin"
+        })
     })
 }
 
-pub async fn supervisor() -> Page {
+pub async fn supervisor(user: Authenticated<User>) -> Page {
     inertia::render("Supervisor/Dashboard", props! {
-        title => "Supervisión de producción"
+        title => "Supervisión de producción",
+        auth => json!({
+            "id": user.id,
+            "name": &user.name,
+            "email": &user.email,
+            "role": "Supervisor",
+            "slug": "supervisor"
+        })
     })
 }
 
-pub async fn leader() -> Page {
+pub async fn leader(user: Authenticated<User>) -> Page {
     inertia::render("Leader/Dashboard", props! {
-        title => "Captura de producción"
+        title => "Captura de producción",
+        auth => json!({
+            "id": user.id,
+            "name": &user.name,
+            "email": &user.email,
+            "role": "Líder de línea",
+            "slug": "leader"
+        })
     })
 }

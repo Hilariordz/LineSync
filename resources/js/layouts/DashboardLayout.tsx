@@ -1,76 +1,252 @@
-import { Head, router } from '@inertiajs/react';
-import { LogOut, ShieldCheck } from 'lucide-react';
-import { useState } from 'react';
-import toast from 'react-hot-toast';
+import { Head, usePage } from '@inertiajs/react';
+import {
+    useEffect,
+    useMemo,
+    useState,
+    type ReactNode,
+} from 'react';
 
-import Logo from '../components/Logo';
+import Sidebar from '../components/dashboard/Sidebar';
+import Header from '../components/dashboard/Header';
+import { useTheme } from '../hooks/useTheme';
+import type { ProductionLine } from '../components/dashboard/LineSelector';
 
-interface Props {
+interface DashboardLayoutProps {
     title: string;
     role: string;
     description: string;
+    children?: ReactNode;
 }
+
+interface AuthUser {
+    id: number;
+    name: string;
+    email: string;
+    role: string;
+    slug: string;
+}
+
+interface DashboardScope {
+    lines: ProductionLine[];
+    allowAll: boolean;
+}
+
+const demoLines: ProductionLine[] = [
+    {
+        id: 1,
+        name: 'Air Vent Passenger',
+        code: 'AVP-01',
+    },
+    {
+        id: 2,
+        name: 'Air Vent Driver',
+        code: 'AVD-02',
+    },
+    {
+        id: 3,
+        name: 'Center Console',
+        code: 'CC-03',
+    },
+];
 
 export default function DashboardLayout({
     title,
     role,
     description,
-}: Props) {
-    const [processing, setProcessing] = useState(false);
+    children,
+}: DashboardLayoutProps) {
+    const { auth, dashboardScope } = usePage<{
+        auth: AuthUser;
+        dashboardScope?: DashboardScope | null;
+    }>().props;
 
-    function logout() {
-        if (processing) return;
+    const { theme } = useTheme();
 
-        router.post('/logout', {}, {
-            onStart: () => setProcessing(true),
-            onSuccess: () => {
-                toast.success('Sesión cerrada correctamente');
+    const [collapsed, setCollapsed] = useState(false);
+    const [mobileOpen, setMobileOpen] = useState(false);
+    const [selectedId, setSelectedId] = useState<string | null>(null);
+
+    const userRole = auth.role ?? role;
+    const dashboardHref = `/${encodeURIComponent(auth.slug)}/dashboard`;
+
+    const isLeader = auth.slug === 'leader';
+
+    const isDemo =
+        import.meta.env.DEV && dashboardScope === undefined;
+
+    const storageKey =
+        `linesync-line-${isDemo ? 'demo' : 'live'}-${auth.id}`;
+
+    const lines = useMemo<ProductionLine[]>(() => {
+        const availableLines = dashboardScope?.lines ??
+            (isDemo
+                ? isLeader
+                    ? demoLines.slice(0, 1)
+                    : demoLines
+                : []);
+
+        const allowAll = dashboardScope?.allowAll ?? isDemo;
+
+        if (!availableLines.length) return [];
+
+        if (isLeader || !allowAll) {
+            return availableLines;
+        }
+
+        return [
+            {
+                id: 'all',
+                name: 'Todas las líneas',
+                code: '',
             },
-            onError: () => {
-                toast.error('No se pudo cerrar la sesión');
-            },
-            onFinish: () => setProcessing(false),
-        });
+            ...availableLines,
+        ];
+    }, [dashboardScope, isDemo, isLeader]);
+
+    const selectedLine =
+        lines.find((line) => String(line.id) === selectedId) ??
+        lines[0] ??
+        null;
+
+    useEffect(() => {
+        try {
+            setCollapsed(
+                localStorage.getItem('linesync-sidebar') === 'collapsed',
+            );
+
+            setSelectedId(localStorage.getItem(storageKey));
+        } catch {
+            setSelectedId(null);
+        }
+    }, [storageKey]);
+
+    useEffect(() => {
+        if (!mobileOpen) return;
+
+        function handleEscape(event: KeyboardEvent) {
+            if (event.key === 'Escape') {
+                setMobileOpen(false);
+            }
+        }
+
+        document.addEventListener('keydown', handleEscape);
+
+        return () => {
+            document.removeEventListener('keydown', handleEscape);
+        };
+    }, [mobileOpen]);
+
+    function toggleSidebar() {
+        const nextState = !collapsed;
+
+        setCollapsed(nextState);
+
+        try {
+            localStorage.setItem(
+                'linesync-sidebar',
+                nextState ? 'collapsed' : 'expanded',
+            );
+        } catch {
+            return;
+        }
+    }
+
+    function handleSelectLine(line: ProductionLine) {
+        setSelectedId(String(line.id));
+        setMobileOpen(false);
+
+        try {
+            localStorage.setItem(storageKey, String(line.id));
+        } catch {
+            return;
+        }
     }
 
     return (
         <>
             <Head title={`${title} | LineSync`} />
 
-            <div className="min-h-dvh bg-background text-white">
-                <header className="flex items-center justify-between border-b border-border px-6 py-5 lg:px-12">
-                    <div className="flex items-center gap-3">
-                        <Logo className="h-auto w-10 text-primary" />
+            <div
+                data-theme={theme}
+                className="dashboard flex min-h-dvh bg-canvas font-sans text-heading transition-colors duration-200"
+            >
+                <div className="sticky top-0 z-30 hidden h-dvh lg:block">
+                    <Sidebar
+                        role={userRole}
+                        dashboardHref={dashboardHref}
+                        collapsed={collapsed}
+                        lines={lines}
+                        selectedLine={selectedLine}
+                        onSelectLine={handleSelectLine}
+                        onToggle={toggleSidebar}
+                    />
+                </div>
 
-                        <span className="text-xl font-semibold tracking-tight">
-                            LineSync
-                        </span>
+                {mobileOpen && (
+                    <div className="fixed inset-0 z-50 lg:hidden">
+                        <button
+                            type="button"
+                            aria-label="Cerrar menú"
+                            onClick={() => setMobileOpen(false)}
+                            className="absolute inset-0 bg-black/30 backdrop-blur-sm"
+                        />
+
+                        <div className="relative h-full w-fit">
+                            <Sidebar
+                                role={userRole}
+                                dashboardHref={dashboardHref}
+                                collapsed={false}
+                                mobile
+                                lines={lines}
+                                selectedLine={selectedLine}
+                                onSelectLine={handleSelectLine}
+                                onToggle={() => setMobileOpen(false)}
+                            />
+                        </div>
                     </div>
+                )}
 
-                    <button
-                        type="button"
-                        onClick={logout}
-                        disabled={processing}
-                        className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm text-zinc-300 transition-colors hover:bg-white/5 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                        <LogOut size={17} strokeWidth={1.7} />
-                        {processing ? 'Cerrando...' : 'Cerrar sesión'}
-                    </button>
-                </header>
+                <main className="min-w-0 flex-1">
+                    <Header
+                        name={auth.name}
+                        role={userRole}
+                        onOpenSidebar={() => setMobileOpen(true)}
+                    />
+                    <div className="mx-auto max-w-[1800px] px-5 py-6 sm:px-7 lg:px-8 lg:py-8">
+                        <h1 className="text-2xl font-semibold tracking-tight text-heading lg:text-3xl">
+                            {title}
+                        </h1>
+                        <p className="mt-1.5 text-sm text-subtle">{description}</p>
 
-                <main className="mx-auto max-w-7xl px-6 py-16 lg:px-12">
-                    <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-4 py-2 text-sm text-indigo-400">
-                        <ShieldCheck size={17} />
-                        {role}
+                        <div className="mt-7">
+                            {children ?? (
+                                <section className="rounded-xl border border-line bg-panel p-6 shadow-sm">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <span className="text-sm font-medium text-subtle">
+                                            Línea de producción
+                                        </span>
+
+                                        {isDemo && (
+                                            <span className="rounded-md bg-amber-500/10 px-2 py-1 text-xs font-medium text-demo">
+                                                Demo
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    <h2 className="mt-3 text-2xl font-semibold tracking-tight text-heading">
+                                        {selectedLine?.name ??
+                                            'Sin líneas asignadas'}
+                                    </h2>
+
+                                    {selectedLine?.code && (
+                                        <p className="mt-2 font-mono text-sm text-subtle">
+                                            {selectedLine.code}
+                                        </p>
+                                    )}
+                                </section>
+                            )}
+                        </div>
                     </div>
-
-                    <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">
-                        {title}
-                    </h1>
-
-                    <p className="mt-4 text-muted">
-                        {description}
-                    </p>
                 </main>
             </div>
         </>

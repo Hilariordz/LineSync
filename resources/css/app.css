@@ -19,6 +19,17 @@
     --color-border: #303030;
     --color-muted: #a1a1aa;
 
+    --color-canvas: light-dark(#f6f7f9, var(--color-background));
+    --color-panel: light-dark(#ffffff, var(--color-surface));
+    --color-sidebar: var(--color-panel);
+    --color-hover: light-dark(#eceef3, #202024);
+    --color-line: light-dark(#d9dde4, var(--color-border));
+    --color-heading: light-dark(#20242b, #f1f3f5);
+    --color-secondary: light-dark(#444c59, #d0d5dc);
+    --color-subtle: light-dark(#596270, #b6bec9);
+    --color-accent: light-dark(#3045da, #a9b5ff);
+    --color-demo: light-dark(#92400e, #fbbf24);
+
     --color-success: #22c55e;
     --color-warning: #f59e0b;
     --color-danger: #ef4444;
@@ -46,6 +57,18 @@
     button:not(:disabled) {
         cursor: pointer;
     }
+}
+
+.dashboard[data-theme="light"] {
+    color-scheme: light;
+}
+
+.dashboard[data-theme="dark"] {
+    color-scheme: dark;
+}
+
+.dashboard[data-theme="system"] {
+    color-scheme: light dark;
 }
 
 @media (prefers-reduced-motion: reduce) {

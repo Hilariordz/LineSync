@@ -2,7 +2,7 @@ use laravel::auth::Authenticate;
 use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
-use crate::http::handlers::{auth, dashboard, welcome};
+use crate::http::handlers::{auth, dashboard, profile, welcome};
 use crate::http::middleware::{RequiredRole, require_role};
 
 pub fn routes(route: &mut Router) {
@@ -14,6 +14,9 @@ pub fn routes(route: &mut Router) {
         .middleware(Throttle::per_minute(5));
 
     route.post("/logout", auth::logout)
+        .middleware(Authenticate);
+
+    route.get("/profile", profile::show)
         .middleware(Authenticate);
 
     route.get("/admin/dashboard", dashboard::admin)
