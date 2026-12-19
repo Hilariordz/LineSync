@@ -15,6 +15,7 @@ interface DashboardLayoutProps {
     title: string;
     role: string;
     description: string;
+    titleInHeader?: boolean;
     children?: ReactNode;
 }
 
@@ -22,6 +23,7 @@ interface AuthUser {
     id: number;
     name: string;
     email: string;
+    photo: string | null;
     role: string;
     slug: string;
 }
@@ -31,28 +33,11 @@ interface DashboardScope {
     allowAll: boolean;
 }
 
-const demoLines: ProductionLine[] = [
-    {
-        id: 1,
-        name: 'Air Vent Passenger',
-        code: 'AVP-01',
-    },
-    {
-        id: 2,
-        name: 'Air Vent Driver',
-        code: 'AVD-02',
-    },
-    {
-        id: 3,
-        name: 'Center Console',
-        code: 'CC-03',
-    },
-];
-
 export default function DashboardLayout({
     title,
     role,
     description,
+    titleInHeader = false,
     children,
 }: DashboardLayoutProps) {
     const { auth, dashboardScope } = usePage<{
@@ -67,29 +52,22 @@ export default function DashboardLayout({
     const [selectedId, setSelectedId] = useState<string | null>(null);
 
     const userRole = auth.role ?? role;
-    const dashboardHref = `/${encodeURIComponent(auth.slug)}/dashboard`;
 
-    const isLeader = auth.slug === 'leader';
+    const dashboardHref =
+        `/${encodeURIComponent(auth.slug)}/dashboard`;
 
-    const isDemo =
-        import.meta.env.DEV && dashboardScope === undefined;
-
-    const storageKey =
-        `linesync-line-${isDemo ? 'demo' : 'live'}-${auth.id}`;
+    const storageKey = `linesync-line-live-${auth.id}`;
 
     const lines = useMemo<ProductionLine[]>(() => {
-        const availableLines = dashboardScope?.lines ??
-            (isDemo
-                ? isLeader
-                    ? demoLines.slice(0, 1)
-                    : demoLines
-                : []);
-
-        const allowAll = dashboardScope?.allowAll ?? isDemo;
+        const availableLines = dashboardScope?.lines ?? [];
 
         if (!availableLines.length) return [];
 
-        if (isLeader || !allowAll) {
+        if (
+            !dashboardScope?.allowAll ||
+            auth.slug === 'leader' ||
+            availableLines.length === 1
+        ) {
             return availableLines;
         }
 
@@ -101,7 +79,7 @@ export default function DashboardLayout({
             },
             ...availableLines,
         ];
-    }, [dashboardScope, isDemo, isLeader]);
+    }, [dashboardScope, auth.slug]);
 
     const selectedLine =
         lines.find((line) => String(line.id) === selectedId) ??
@@ -208,30 +186,30 @@ export default function DashboardLayout({
 
                 <main className="min-w-0 flex-1">
                     <Header
+                        title={titleInHeader ? title : undefined}
+                        photo={auth.photo}
                         name={auth.name}
                         role={userRole}
                         onOpenSidebar={() => setMobileOpen(true)}
                     />
+
                     <div className="mx-auto max-w-[1800px] px-5 py-6 sm:px-7 lg:px-8 lg:py-8">
-                        <h1 className="text-2xl font-semibold tracking-tight text-heading lg:text-3xl">
-                            {title}
-                        </h1>
-                        <p className="mt-1.5 text-sm text-subtle">{description}</p>
+                        {!titleInHeader && (
+                            <h1 className="text-2xl font-semibold tracking-tight text-heading lg:text-3xl">
+                                {title}
+                            </h1>
+                        )}
+
+                        <p className="mt-1.5 text-sm text-subtle">
+                            {description}
+                        </p>
 
                         <div className="mt-7">
                             {children ?? (
                                 <section className="rounded-xl border border-line bg-panel p-6 shadow-sm">
-                                    <div className="flex items-center justify-between gap-3">
-                                        <span className="text-sm font-medium text-subtle">
-                                            Línea de producción
-                                        </span>
-
-                                        {isDemo && (
-                                            <span className="rounded-md bg-amber-500/10 px-2 py-1 text-xs font-medium text-demo">
-                                                Demo
-                                            </span>
-                                        )}
-                                    </div>
+                                    <span className="text-sm font-medium text-subtle">
+                                        Línea de producción
+                                    </span>
 
                                     <h2 className="mt-3 text-2xl font-semibold tracking-tight text-heading">
                                         {selectedLine?.name ??
@@ -241,6 +219,12 @@ export default function DashboardLayout({
                                     {selectedLine?.code && (
                                         <p className="mt-2 font-mono text-sm text-subtle">
                                             {selectedLine.code}
+                                        </p>
+                                    )}
+
+                                    {!selectedLine && (
+                                        <p className="mt-2 text-sm text-subtle">
+                                            No hay líneas disponibles para tu cuenta.
                                         </p>
                                     )}
                                 </section>

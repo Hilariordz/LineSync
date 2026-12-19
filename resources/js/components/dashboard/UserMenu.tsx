@@ -8,15 +8,20 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
+import { useConfirm } from '../../hooks/useConfirm';
+
 interface UserMenuProps {
+    photo: string | null;
     name: string;
     role: string;
 }
 
 export default function UserMenu({
+    photo,
     name,
     role,
 }: UserMenuProps) {
+    const { confirm } = useConfirm();
     const [open, setOpen] = useState(false);
     const [processing, setProcessing] = useState(false);
 
@@ -58,18 +63,38 @@ export default function UserMenu({
     function logout() {
         if (processing) return;
 
-        router.post('/logout', {}, {
-            replace: true,
-            onStart: () => setProcessing(true),
-            onSuccess: (page) => {
-                if (page.component === 'Auth/Login') {
-                    toast.success('Sesión cerrada correctamente');
-                }
+        setOpen(false);
+
+        confirm({
+            title: '¿Cerrar sesión?',
+            description:
+                'Tendrás que ingresar nuevamente tus credenciales para acceder a LineSync.',
+            confirmText: 'Cerrar sesión',
+            cancelText: 'Cancelar',
+            variant: 'danger',
+
+            onConfirm: (finish) => {
+                router.post('/logout', {}, {
+                    replace: true,
+
+                    onStart: () => setProcessing(true),
+
+                    onSuccess: (page) => {
+                        if (page.component === 'Auth/Login') {
+                            toast.success('Sesión cerrada correctamente');
+                        }
+                    },
+
+                    onError: () => {
+                        toast.error('No se pudo cerrar la sesión');
+                    },
+
+                    onFinish: () => {
+                        setProcessing(false);
+                        finish();
+                    },
+                });
             },
-            onError: () => {
-                toast.error('No se pudo cerrar la sesión');
-            },
-            onFinish: () => setProcessing(false),
         });
     }
 
@@ -83,7 +108,7 @@ export default function UserMenu({
                 className="flex items-center gap-2 rounded-lg p-1.5 transition-colors hover:bg-hover"
             >
                 <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-white">
-                    {initials}
+                    {photo ? <img src={photo} alt="" className="size-full rounded-full object-cover" /> : initials}
                 </div>
 
                 <div className="hidden max-w-44 text-left sm:block">

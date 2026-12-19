@@ -2,7 +2,7 @@ use laravel::auth::Authenticate;
 use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
-use crate::http::handlers::{auth, dashboard, profile, welcome};
+use crate::http::handlers::{auth, dashboard, profile, profile_photo, welcome};
 use crate::http::middleware::{RequiredRole, require_role};
 
 pub fn routes(route: &mut Router) {
@@ -18,6 +18,19 @@ pub fn routes(route: &mut Router) {
 
     route.get("/profile", profile::show)
         .middleware(Authenticate);
+
+    route.get("/profile/photo", profile_photo::show).middleware(Authenticate);
+    route.post("/profile/photo", profile_photo::store)
+        .middleware(Authenticate)
+        .middleware(Throttle::per_minute(5));
+
+    route.put("/profile", profile::update)
+        .middleware(Authenticate)
+        .middleware(Throttle::per_minute(5));
+
+    route.put("/profile/password", profile::update_password)
+        .middleware(Authenticate)
+        .middleware(Throttle::per_minute(5));
 
     route.get("/admin/dashboard", dashboard::admin)
         .middleware(Authenticate)

@@ -3,12 +3,16 @@ import { Menu, CalendarDays } from 'lucide-react';
 import UserMenu from './UserMenu';
 
 interface HeaderProps {
+    title?: string;
+    photo: string | null;
     name: string;
     role: string;
     onOpenSidebar: () => void;
 }
 
 export default function Header({
+    title,
+    photo,
     name,
     role,
     onOpenSidebar,
@@ -30,13 +34,15 @@ export default function Header({
                 <Menu size={20} strokeWidth={1.7} />
             </button>
 
+            {title && <h1 className="truncate text-2xl font-semibold tracking-tight text-heading lg:text-3xl">{title}</h1>}
+
             <div className="ml-auto flex items-center gap-3">
                 <div className="hidden h-10 items-center gap-2 rounded-lg border border-line px-3 text-sm font-medium text-secondary sm:flex">
                     <CalendarDays size={16} strokeWidth={1.7} />
                     <span>{date}</span>
                 </div>
 
-                <UserMenu name={name} role={role} />
+                <UserMenu photo={photo} name={name} role={role} />
             </div>
         </header>
     );

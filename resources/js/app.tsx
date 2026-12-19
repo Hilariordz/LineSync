@@ -2,6 +2,8 @@ import '../css/app.css';
 import { createInertiaApp, router } from '@inertiajs/react';
 import { Toaster } from 'react-hot-toast';
 
+import ConfirmProvider from './providers/ConfirmProvider';
+
 void createInertiaApp({
     serverHead: true,
 
@@ -11,7 +13,7 @@ void createInertiaApp({
 
     withApp(app) {
         return (
-            <>
+            <ConfirmProvider>
                 {app}
 
                 <Toaster
@@ -51,12 +53,12 @@ void createInertiaApp({
                         loading: {
                             iconTheme: {
                                 primary: '#3045F5',
-                                secondary: '#29292E',
+                                secondary: '#101012',
                             },
                         },
                     }}
                 />
-            </>
+            </ConfirmProvider>
         );
     },
 });

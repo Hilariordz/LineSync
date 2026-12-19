@@ -3,7 +3,6 @@
 @import '@fontsource-variable/geist-mono';
 
 @source '../js';
-
 @source not '../../src';
 @source not '../../storage';
 @source not '../../target';
@@ -34,18 +33,23 @@
     --color-warning: #f59e0b;
     --color-danger: #ef4444;
 
-    --animate-login: login 0.45s ease-out both;
+    --animate-login: login 450ms ease-out both;
+    --animate-overlay: overlay-in 180ms ease-out;
+    --animate-dialog: dialog-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
 
     @keyframes login {
-        from {
-            opacity: 0;
-            transform: translateY(12px);
-        }
+        from { opacity: 0; transform: translateY(12px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
 
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
+    @keyframes overlay-in {
+        from { opacity: 0; }
+        to   { opacity: 1; }
+    }
+
+    @keyframes dialog-in {
+        from { opacity: 0; scale: 0.96; }
+        to   { opacity: 1; scale: 1; }
     }
 }
 
@@ -59,20 +63,14 @@
     }
 }
 
+.dashboard {
+    color-scheme: light dark;
+}
+
 .dashboard[data-theme="light"] {
     color-scheme: light;
 }
 
 .dashboard[data-theme="dark"] {
     color-scheme: dark;
-}
-
-.dashboard[data-theme="system"] {
-    color-scheme: light dark;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .animate-login {
-        animation: none;
-    }
 }
