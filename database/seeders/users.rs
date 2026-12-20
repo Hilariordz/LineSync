@@ -46,6 +46,7 @@ pub async fn users() -> laravel::Result<()> {
             name: name,
             email: email,
             role_id: role_id as u64,
+            is_active: true,
             password: password.as_str(),
             email_verified_at: laravel::now(),
         })

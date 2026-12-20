@@ -50,6 +50,7 @@ const menus: Record<string, MenuItem[]> = {
         {
             label: 'Usuarios',
             icon: Users,
+            href: '/admin/users',
         },
         {
             label: 'Plantas',

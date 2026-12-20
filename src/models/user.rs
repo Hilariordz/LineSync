@@ -10,8 +10,10 @@ use crate::models::Role;
 pub struct User {
     pub id: u64,
     pub role_id: Option<u64>,
+    pub plant_id: Option<u64>,
     pub name: String,
     pub email: String,
+    pub is_active: bool,
     pub email_verified_at: Option<Timestamp>,
 
     #[serde(skip)]
@@ -37,10 +39,15 @@ impl UserFactory {
             email: fake.unique().email(),
             email_verified_at: laravel::now(),
             password: "password",
+            is_active: true,
         })
     }
 
     pub fn unverified(self) -> Self {
         self.state(|user, _| user.email_verified_at(None::<Timestamp>))
+    }
+
+    pub fn inactive(self) -> Self {
+        self.state(|user, _| user.is_active(false))
     }
 }

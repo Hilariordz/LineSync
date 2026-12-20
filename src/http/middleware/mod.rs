@@ -8,6 +8,10 @@ pub use handle_inertia_requests::HandleInertiaRequests;
 pub use role::{RequiredRole, require_role};
 
 #[middleware]
-pub async fn example_middleware(request: Request, next: Next) -> Response {
-    next.run(request).await
+pub async fn active_account(auth: laravel::auth::Auth<crate::models::User>, request: Request, next: Next) -> laravel::Result<Response> {
+    if auth.user().await?.is_some_and(|user| !user.is_active) {
+        auth.logout().await?;
+        return Ok(Redirect::to("/login").into_response());
+    }
+    Ok(next.run(request).await)
 }

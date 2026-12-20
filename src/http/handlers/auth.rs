@@ -52,6 +52,11 @@ pub async fn login(
         .remember(form.remember)
         .await?;
 
+    if !user.is_active {
+        auth.logout().await?;
+        laravel::validation::invalid!(email => "No se pudo iniciar sesión con estas credenciales.");
+    }
+
     let role = get_role_slug(&user).await?;
 
     let destination = match role.as_deref() {

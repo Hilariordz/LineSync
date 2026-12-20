@@ -22,7 +22,8 @@ export function useSelectedLine() {
 interface DashboardLayoutProps {
     title: string;
     role: string;
-    description: string;
+    description?: string;
+    hideTitle?: boolean;
     titleInHeader?: boolean;
     children?: ReactNode;
 }
@@ -45,6 +46,7 @@ export default function DashboardLayout({
     title,
     role,
     description,
+    hideTitle = false,
     titleInHeader = false,
     children,
 }: DashboardLayoutProps) {
@@ -202,17 +204,15 @@ export default function DashboardLayout({
                     />
 
                     <div className="mx-auto max-w-[1800px] px-5 py-6 sm:px-7 lg:px-8 lg:py-8">
-                        {!titleInHeader && (
+                        {!hideTitle && !titleInHeader && (
                             <h1 className="text-2xl font-semibold tracking-tight text-heading lg:text-3xl">
                                 {title}
                             </h1>
                         )}
 
-                        <p className="mt-1.5 text-sm text-subtle">
-                            {description}
-                        </p>
+                        {description && <p className="mt-1.5 text-sm text-subtle">{description}</p>}
 
-                        <div className="mt-7">
+                        <div className={description || (!hideTitle && !titleInHeader) ? 'mt-7' : undefined}>
                             <SelectedLineContext.Provider value={selectedLine}>
                                 {children ?? (
                                     <section className="rounded-xl border border-line bg-panel p-6 shadow-sm">
