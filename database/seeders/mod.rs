@@ -4,6 +4,7 @@ mod plants;
 mod production_lines;
 mod shifts;
 mod users;
+mod production_demo;
 
 use laravel::db::seeder;
 

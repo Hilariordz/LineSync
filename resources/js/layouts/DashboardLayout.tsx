@@ -1,5 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import {
+    createContext,
+    useContext,
     useEffect,
     useMemo,
     useState,
@@ -10,6 +12,12 @@ import Sidebar from '../components/dashboard/Sidebar';
 import Header from '../components/dashboard/Header';
 import { useTheme } from '../hooks/useTheme';
 import type { ProductionLine } from '../components/dashboard/LineSelector';
+
+const SelectedLineContext = createContext<ProductionLine | null>(null);
+
+export function useSelectedLine() {
+    return useContext(SelectedLineContext);
+}
 
 interface DashboardLayoutProps {
     title: string;
@@ -205,30 +213,32 @@ export default function DashboardLayout({
                         </p>
 
                         <div className="mt-7">
-                            {children ?? (
-                                <section className="rounded-xl border border-line bg-panel p-6 shadow-sm">
-                                    <span className="text-sm font-medium text-subtle">
-                                        Línea de producción
-                                    </span>
+                            <SelectedLineContext.Provider value={selectedLine}>
+                                {children ?? (
+                                    <section className="rounded-xl border border-line bg-panel p-6 shadow-sm">
+                                        <span className="text-sm font-medium text-subtle">
+                                            Línea de producción
+                                        </span>
 
-                                    <h2 className="mt-3 text-2xl font-semibold tracking-tight text-heading">
-                                        {selectedLine?.name ??
-                                            'Sin líneas asignadas'}
-                                    </h2>
+                                        <h2 className="mt-3 text-2xl font-semibold tracking-tight text-heading">
+                                            {selectedLine?.name ??
+                                                'Sin líneas asignadas'}
+                                        </h2>
 
-                                    {selectedLine?.code && (
-                                        <p className="mt-2 font-mono text-sm text-subtle">
-                                            {selectedLine.code}
-                                        </p>
-                                    )}
+                                        {selectedLine?.code && (
+                                            <p className="mt-2 font-mono text-sm text-subtle">
+                                                {selectedLine.code}
+                                            </p>
+                                        )}
 
-                                    {!selectedLine && (
-                                        <p className="mt-2 text-sm text-subtle">
-                                            No hay líneas disponibles para tu cuenta.
-                                        </p>
-                                    )}
-                                </section>
-                            )}
+                                        {!selectedLine && (
+                                            <p className="mt-2 text-sm text-subtle">
+                                                No hay líneas disponibles para tu cuenta.
+                                            </p>
+                                        )}
+                                    </section>
+                                )}
+                            </SelectedLineContext.Provider>
                         </div>
                     </div>
                 </main>
