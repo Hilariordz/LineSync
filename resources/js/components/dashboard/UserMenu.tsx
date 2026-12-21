@@ -1,3 +1,4 @@
+import UserAvatar from '../ui/UserAvatar';
 import { Link, router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -27,13 +28,6 @@ export default function UserMenu({
 
     const containerRef = useRef<HTMLDivElement>(null);
 
-    const initials = name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((word) => word.charAt(0))
-        .join('')
-        .toUpperCase();
 
     useEffect(() => {
         function handleOutside(event: MouseEvent) {
@@ -107,9 +101,7 @@ export default function UserMenu({
                 onClick={() => setOpen(!open)}
                 className="flex items-center gap-2 rounded-lg p-1.5 transition-colors hover:bg-hover"
             >
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-white">
-                    {photo ? <img src={photo} alt="" className="size-full rounded-full object-cover" /> : initials}
-                </div>
+                <UserAvatar name={name} photo={photo} className="size-8 bg-primary text-xs text-white" />
 
                 <div className="hidden max-w-44 text-left sm:block">
                     <p className="truncate text-sm font-medium text-heading">{name}</p>

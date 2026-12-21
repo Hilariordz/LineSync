@@ -13,6 +13,7 @@ use crate::models::User;
 
 #[derive(laravel::db::FromRow, serde::Serialize)]
 struct UserRow {
+    photo: Option<String>,
     id: i64,
     name: String,
     email: String,
@@ -35,6 +36,7 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
     let users = db::query!(
         "SELECT
             u.id,
+            '/admin/staff/' || u.id::text || '/photo?v=' || f.revision::text AS photo,
             u.name,
             u.email,
             u.is_active,
@@ -56,6 +58,7 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
             ON current_admin.plant_id = p.id
         JOIN roles admin_role
             ON admin_role.id = current_admin.role_id
+        LEFT JOIN profile_photos f ON f.user_id = u.id
         LEFT JOIN roles r
             ON r.id = u.role_id
         LEFT JOIN user_production_lines a
@@ -68,6 +71,7 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
         AND admin_role.slug = 'admin'
         AND p.is_active = true
         GROUP BY
+            f.revision,
             u.id,
             u.name,
             u.email,

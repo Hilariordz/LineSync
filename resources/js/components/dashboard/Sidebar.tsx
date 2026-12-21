@@ -2,7 +2,6 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     LayoutDashboard,
     Users,
-    Factory,
     Workflow,
     Clock3,
     Monitor,
@@ -53,12 +52,9 @@ const menus: Record<string, MenuItem[]> = {
             href: '/admin/users',
         },
         {
-            label: 'Plantas',
-            icon: Factory,
-        },
-        {
             label: 'Líneas de producción',
             icon: Workflow,
+            href: '/admin/production-lines',
         },
         {
             label: 'Turnos',

@@ -192,7 +192,7 @@ export default function AccountForm({
                                     {!line.is_active && ' (inactiva)'}
                                 </label>
                             ))}
-                            {!lines.length && <span className="text-secondary">Sin líneas en esta planta</span>}
+                            {!lines.length && <span className="text-secondary">Sin líneas disponibles</span>}
                         </div>
                     </fieldset>
                     {Object.values(form.errors).map((message, i) => (

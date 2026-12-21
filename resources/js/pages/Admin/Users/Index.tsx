@@ -1,3 +1,4 @@
+import UserAvatar from '../../../components/ui/UserAvatar';
 import { Link, router } from '@inertiajs/react';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../../../hooks/useConfirm';
@@ -10,9 +11,9 @@ import FieldIcon from '../../../components/ui/FieldIcon';
 import DashboardLayout from '../../../layouts/DashboardLayout';
 
 interface UserRow extends EditableAccount {
+    photo: string | null;
     is_active: boolean;
     role: string;
-    plant: string;
     lines: string;
     created_at: string | null;
 }
@@ -43,21 +44,9 @@ function roleBadge(user: UserRow) {
 }
 
 function UserIdentity({ user, own }: { user: UserRow; own: boolean }) {
-    const initials = user.name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((word) => word.charAt(0))
-        .join('')
-        .toLocaleUpperCase('es-MX');
     return (
         <div className="flex min-w-0 items-center gap-2.5">
-            <span
-                aria-hidden="true"
-                className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-accent"
-            >
-                {initials}
-            </span>
+            <UserAvatar name={user.name} photo={user.photo} className="size-9 bg-primary/10 text-xs text-accent" />
             <div className="min-w-0">
                 <p className="break-words font-semibold text-heading">
                     {user.name}
@@ -271,7 +260,6 @@ export default function UsersIndex({ users, auth, lineOptions }: Props) {
                                 Directorio de usuarios
                             </h1>
 
-                            <p className="mt-1 text-sm text-secondary">Consulta el personal de tu planta.</p>
                         </div>
 
                         <div className="flex items-center gap-3">
@@ -374,11 +362,11 @@ export default function UsersIndex({ users, auth, lineOptions }: Props) {
                     <table className="w-full table-fixed text-left text-sm">
                         <thead>
                             <tr className="border-y border-line bg-canvas text-secondary">
-                                {['Usuario', 'Rol', 'Planta', 'Líneas asignadas', 'Estado', 'Registro', ''].map(
+                                {['Usuario', 'Rol', 'Líneas asignadas', 'Estado', 'Registro', ''].map(
                                     (label, i) => (
                                         <th
                                             key={i}
-                                            className={`px-3 py-4 font-medium ${['w-[26%]', 'w-[15%]', 'w-[16%]', 'w-[16%]', 'w-[11%]', 'w-[10%]', 'w-[6%]'][i]}`}
+                                            className={`px-3 py-4 font-medium ${['w-[32%]', 'w-[16%]', 'w-[21%]', 'w-[13%]', 'w-[12%]', 'w-[6%]'][i]}`}
                                         >
                                             {label || <span className="sr-only">Acciones</span>}
                                         </th>
@@ -393,7 +381,6 @@ export default function UsersIndex({ users, auth, lineOptions }: Props) {
                                         <UserIdentity user={user} own={user.id === auth.id} />
                                     </td>
                                     <td className="break-words px-3 py-4">{roleBadge(user)}</td>
-                                    <td className="break-words px-3 py-4">{user.plant}</td>
                                     <td className="break-words px-3 py-4">{lineNames(user)}</td>
                                     <td className="px-3 py-4">{accountStatus(user)}</td>
                                     <td className="px-3 py-4 text-xs">{user.created_at ?? '—'}</td>
@@ -413,8 +400,6 @@ export default function UsersIndex({ users, auth, lineOptions }: Props) {
                             <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
                                 <dt>Rol</dt>
                                 <dd>{roleBadge(user)}</dd>
-                                <dt>Planta</dt>
-                                <dd className="break-words">{user.plant}</dd>
                                 <dt>Líneas</dt>
                                 <dd className="break-words">{lineNames(user)}</dd>
                                 <dt>Estado</dt>

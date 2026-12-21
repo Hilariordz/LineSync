@@ -5,6 +5,7 @@ use laravel::prelude::*;
 use crate::http::handlers::{
     auth,
     dashboard,
+    production_lines,
     profile,
     profile_photo,
     users,
@@ -55,6 +56,16 @@ pub fn routes(route: &mut Router) {
             route.put("/users/{user}", users::update);
             route.put("/users/{user}/status", users::status::update);
             route.delete("/users/{user}", users::destroy);
+
+            route.get("/staff/{user}/photo", profile_photo::staff_photo);
+
+            route.get("/production-lines", production_lines::index);
+            route.post("/production-lines", production_lines::store);
+            route.put("/production-lines", production_lines::update);
+            route.put(
+                "/production-lines/status",
+                production_lines::status::update,
+            );
         });
 
     route.get("/supervisor/dashboard", dashboard::supervisor)

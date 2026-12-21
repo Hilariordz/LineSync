@@ -1,3 +1,4 @@
+import UserAvatar from '../../components/ui/UserAvatar';
 import { Form, usePage } from '@inertiajs/react';
 import {
     ShieldCheck,
@@ -29,13 +30,6 @@ export default function Profile() {
     }>().props;
 
     const { lines } = dashboardScope;
-    const initials = auth.name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((word) => word.charAt(0))
-        .join('')
-        .toUpperCase();
 
     return (
         <DashboardLayout
@@ -51,7 +45,7 @@ export default function Profile() {
                             {({ processing, errors }) => (
                                 <div>
                                     <label className="relative flex size-20 cursor-pointer items-center justify-center rounded-full bg-primary text-2xl font-semibold text-white focus-within:ring-2 focus-within:ring-accent" title="Cambiar foto de perfil">
-                                        {auth.photo ? <img src={auth.photo} alt="" className="size-full rounded-full object-cover" /> : initials}
+                                        <UserAvatar name={auth.name} photo={auth.photo} className="size-full bg-primary text-2xl text-white" />
                                         <span className="absolute right-0 bottom-0 rounded-full border border-line bg-panel p-1.5 text-heading">
                                             <Camera size={14} aria-hidden="true" />
                                         </span>

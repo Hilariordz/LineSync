@@ -58,3 +58,28 @@ async fn profile_displays_the_users_assignments_and_verification(app: Applicatio
         .equals("auth.verified", false);
     Ok(())
 }
+
+#[laravel::test]
+async fn admin_sees_staff_photos_only_within_their_plant(app: Application) -> laravel::Result<()> {
+    use laravel::db;
+
+    app::seeders::database().await?;
+    let admin = User::factory().create().await?;
+    let staff = User::factory().create().await?;
+    for (id, role) in [(admin.id as i64, "admin"), (staff.id as i64, "leader")] {
+        db::query!("UPDATE users SET plant_id = (SELECT id FROM plants WHERE code = 'MTY-01'),
+            role_id = (SELECT id FROM roles WHERE slug = {role}) WHERE id = {id}").update().await?;
+    }
+    let admin = User::find_or_fail(admin.id).await?;
+    let staff = User::find_or_fail(staff.id).await?;
+    let url = format!("/admin/staff/{}/photo", staff.id);
+    app.get(&url).acting_as(&admin).await.assert_not_found();
+    app.post("/profile/photo").acting_as(&staff)
+        .attach("photo", Attachment::fake_image("foto.png", 24, 24)).await.assert_redirect_to("/profile");
+    app.get(&url).acting_as(&admin).await.assert_ok().assert_header("content-type", "image/png");
+    app.get(&url).acting_as(&staff).await.assert_forbidden();
+    let staff_id = staff.id as i64;
+    db::query!("UPDATE users SET plant_id = NULL WHERE id = {staff_id}").update().await?;
+    app.get(&url).acting_as(&admin).await.assert_not_found();
+    Ok(())
+}
