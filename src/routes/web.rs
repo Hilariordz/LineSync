@@ -8,6 +8,7 @@ use crate::http::handlers::{
     production_lines,
     profile,
     profile_photo,
+    shifts,
     users,
     welcome,
 };
@@ -66,6 +67,12 @@ pub fn routes(route: &mut Router) {
                 "/production-lines/status",
                 production_lines::status::update,
             );
+
+            route.get("/shifts", shifts::index);
+route.post("/shifts", shifts::store);
+route.put("/shifts", shifts::update);
+route.put("/shifts/status", shifts::status::update);
+route.delete("/shifts", shifts::destroy);
         });
 
     route.get("/supervisor/dashboard", dashboard::supervisor)
