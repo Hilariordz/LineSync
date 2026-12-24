@@ -17,6 +17,8 @@ struct LineRow {
     description: String,
     is_active: bool,
     staff_ids: String,
+    has_shift_runs: bool,
+    archived: bool,
 }
 
 #[derive(db::FromRow, serde::Serialize)]
@@ -79,6 +81,8 @@ pub async fn index(
             l.code,
             COALESCE(l.description, '') AS description,
             l.is_active,
+            l.archived_at IS NOT NULL AS archived,
+            EXISTS (SELECT 1 FROM shift_runs sr WHERE sr.production_line_id = l.id) AS has_shift_runs,
             COALESCE((
                 SELECT STRING_AGG(
                     u.id::text,
@@ -151,14 +155,26 @@ pub struct LineInput {
     staff_ids: Vec<i64>,
 }
 
-async fn lock_line(plant: i64, id: i64) -> laravel::Result<()> {
-    db::query!(
-        "SELECT id FROM production_lines
-         WHERE id = {id} AND plant_id = {plant} FOR UPDATE"
-    )
-    .scalar::<i64>()
-    .await?
-    .ok_or_else(|| laravel::abort(404))?;
+async fn lock_line(plant: i64, id: i64) -> laravel::Result<bool> {
+    db::query!("SELECT archived_at IS NOT NULL FROM production_lines
+         WHERE id = {id} AND plant_id = {plant} FOR UPDATE")
+        .scalar::<bool>().await?.ok_or_else(|| laravel::abort(404))
+}
+
+async fn lock_editable_line(plant: i64, id: i64) -> laravel::Result<()> {
+    if lock_line(plant, id).await? {
+        invalid!(is_active => "Restaura la línea antes de modificarla.");
+    }
+    Ok(())
+}
+
+async fn ensure_turn_closed(id: i64) -> laravel::Result<()> {
+    let running = db::query!("SELECT EXISTS (SELECT 1 FROM shift_runs WHERE production_line_id = {id}
+        AND started_at IS NOT NULL AND ended_at IS NULL AND status <> 'demo')")
+        .scalar::<bool>().await?.unwrap_or(false);
+    if running {
+        invalid!(is_active => "Cierra el turno en curso antes de retirar la línea.");
+    }
     Ok(())
 }
 
@@ -216,7 +232,7 @@ async fn save(admin: &User, form: LineInput, editing: bool) -> laravel::Result<R
     let result: laravel::Result<()> = db::transaction(async |_| {
         let plant = plant_id(admin, true).await?;
         let line = if let Some(id) = form.id {
-            lock_line(plant, id).await?;
+            lock_editable_line(plant, id).await?;
             db::query!(
                 "UPDATE production_lines SET name = {name}, code = {code},
                  description = NULLIF({description}, ''), updated_at = NOW()
@@ -265,20 +281,75 @@ pub mod status {
             let plant = plant_id(&admin, true).await?;
             let id = form.id;
             let active = form.is_active;
-            lock_line(plant, id).await?;
+            lock_editable_line(plant, id).await?;
             if !active {
-                let running = db::query!(
-                    "SELECT EXISTS (SELECT 1 FROM shift_runs WHERE production_line_id = {id}
-                     AND started_at IS NOT NULL AND ended_at IS NULL AND status <> 'demo')"
-                ).scalar::<bool>().await?.unwrap_or(false);
-                if running {
-                    invalid!(is_active => "Cierra el turno en curso antes de desactivar la línea.");
-                }
+                ensure_turn_closed(id).await?;
             }
             db::query!(
                 "UPDATE production_lines SET is_active = {active}, updated_at = NOW()
                  WHERE id = {id} AND plant_id = {plant}"
             ).update().await?;
+            Ok(())
+        }).await?;
+        Ok(Redirect::to("/admin/production-lines"))
+    }
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct LineId {
+    id: i64,
+    #[serde(default)]
+    delete_history: bool,
+}
+
+pub async fn destroy(admin: Authenticated<User>, Valid(form): Valid<LineId>) -> laravel::Result<Redirect> {
+    db::transaction(async |_| {
+        let plant = plant_id(&admin, true).await?;
+        let id = form.id;
+        lock_line(plant, id).await?;
+        let runs = db::query!("SELECT id FROM shift_runs WHERE production_line_id = {id} ORDER BY id FOR UPDATE")
+            .select().await?;
+        if !runs.is_empty() {
+            if !form.delete_history {
+                invalid!(line => "Esta línea tiene turnos. Actualiza el listado y confirma la eliminación del historial.");
+            }
+            ensure_turn_closed(id).await?;
+            db::query!("DELETE FROM hourly_production_logs h USING shift_runs r
+                WHERE h.shift_run_id = r.id AND r.production_line_id = {id}").delete().await?;
+            db::query!("DELETE FROM production_targets t USING shift_runs r
+                WHERE t.shift_run_id = r.id AND r.production_line_id = {id}").delete().await?;
+            db::query!("DELETE FROM shift_runs WHERE production_line_id = {id}").delete().await?;
+        }
+        db::query!("DELETE FROM production_lines WHERE id = {id} AND plant_id = {plant}").delete().await?;
+        Ok(())
+    }).await?;
+    Ok(Redirect::to("/admin/production-lines"))
+}
+
+pub mod archive {
+    use super::*;
+
+    #[laravel::input]
+    #[validate(authenticated)]
+    pub struct ChangeArchive {
+        id: i64,
+        archived: bool,
+    }
+
+    pub async fn update(admin: Authenticated<User>, Valid(form): Valid<ChangeArchive>) -> laravel::Result<Redirect> {
+        db::transaction(async |_| {
+            let plant = plant_id(&admin, true).await?;
+            let id = form.id;
+            if lock_line(plant, id).await? == form.archived {
+                return Ok(());
+            }
+            if form.archived {
+                ensure_turn_closed(id).await?;
+            }
+            let archived = form.archived;
+            db::query!("UPDATE production_lines SET archived_at = CASE WHEN {archived} THEN NOW() ELSE NULL END,
+                is_active = FALSE, updated_at = NOW() WHERE id = {id} AND plant_id = {plant}").update().await?;
             Ok(())
         }).await?;
         Ok(Redirect::to("/admin/production-lines"))

@@ -23,6 +23,8 @@ export interface Staff {
 }
 
 export interface ProductionLine {
+    archived: boolean;
+    has_shift_runs: boolean;
     id: number;
     name: string;
     code: string;

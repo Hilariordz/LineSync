@@ -65,7 +65,7 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
             ON a.user_id = u.id
         LEFT JOIN production_lines l
             ON l.id = a.production_line_id
-            AND l.plant_id = p.id
+            AND l.plant_id = p.id AND l.archived_at IS NULL
         WHERE current_admin.id = {id}
         AND current_admin.is_active = true
         AND admin_role.slug = 'admin'
@@ -87,7 +87,7 @@ pub async fn index(user: Authenticated<User>) -> laravel::Result<Page> {
 
     let plant_id = user.plant_id.unwrap() as i64;
     let lines =
-        db::query!("SELECT id, name, is_active FROM production_lines WHERE plant_id = {plant_id} ORDER BY name, id")
+        db::query!("SELECT id, name, is_active FROM production_lines WHERE plant_id = {plant_id} AND archived_at IS NULL ORDER BY name, id")
             .select_as::<LineOption>()
             .await?;
 
@@ -177,13 +177,13 @@ async fn role_id(slug: &str) -> laravel::Result<u64> {
 async fn assign_lines(id: i64, plant: i64, mut lines: Vec<i64>) -> laravel::Result<()> {
     lines.sort_unstable();
     lines.dedup();
-    db::query!("DELETE FROM user_production_lines WHERE user_id = {id}")
+    db::query!("DELETE FROM user_production_lines a USING production_lines l WHERE a.user_id = {id} AND l.id = a.production_line_id AND l.archived_at IS NULL")
         .delete()
         .await?;
     for line in lines {
         let count = db::query!(
             "INSERT INTO user_production_lines (user_id, production_line_id)
-            SELECT {id}, id FROM production_lines WHERE plant_id = {plant} AND id = {line}"
+            SELECT {id}, id FROM production_lines WHERE plant_id = {plant} AND id = {line} AND archived_at IS NULL"
         )
         .insert()
         .await?;

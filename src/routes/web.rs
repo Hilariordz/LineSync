@@ -61,6 +61,8 @@ pub fn routes(route: &mut Router) {
             route.get("/staff/{user}/photo", profile_photo::staff_photo);
 
             route.get("/production-lines", production_lines::index);
+            route.delete("/production-lines", production_lines::destroy);
+            route.put("/production-lines/archive", production_lines::archive::update);
             route.post("/production-lines", production_lines::store);
             route.put("/production-lines", production_lines::update);
             route.put(

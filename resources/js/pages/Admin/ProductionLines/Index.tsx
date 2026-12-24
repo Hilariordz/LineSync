@@ -9,6 +9,9 @@ import {
     EllipsisVertical,
     Pencil,
     Power,
+    Archive,
+    ArchiveRestore,
+    Trash2,
     ChevronLeft,
     ChevronRight,
     SearchX,
@@ -113,7 +116,7 @@ export default function ProductionLinesIndex({
         ).includes(query);
 
         const matchesStatus =
-            status === 'all' ||
+            line.archived ? status === 'archived' : status === 'all' ||
             (status === 'active' && line.is_active) ||
             (status === 'inactive' && !line.is_active);
 
@@ -138,6 +141,30 @@ export default function ProductionLinesIndex({
 
     const paginationButton =
         'grid size-9 place-items-center rounded-lg border border-line text-secondary transition hover:bg-hover disabled:cursor-not-allowed disabled:opacity-40';
+
+    function manageLine(line: ProductionLine, remove: boolean) {
+        const action = remove ? 'Eliminar' : line.archived ? 'Restaurar' : 'Archivar';
+        confirm({
+            title: `¿${action} ${line.name}?`,
+            description: remove ? (line.has_shift_runs
+                ? 'Se borrarán permanentemente esta línea, sus asignaciones, sus turnos, sus metas y sus capturas de producción. Esta acción no se puede deshacer.'
+                : 'Se borrarán permanentemente esta línea y sus asignaciones.')
+                : line.archived ? 'Volverá al listado como inactiva y podrás reactivarla.'
+                : 'La línea dejará de aparecer en el listado principal. Podrás consultarla en Archivadas con sus turnos y asignaciones.',
+            confirmText: remove && line.has_shift_runs ? 'Eliminar línea e historial' : action,
+            variant: remove ? 'danger' : line.archived ? 'primary' : 'warning',
+            onConfirm: finish => {
+                const options = {
+                    preserveScroll: true,
+                    onFinish: finish,
+                    onSuccess: () => { toast.success(remove ? 'Línea eliminada' : line.archived ? 'Línea restaurada' : 'Línea archivada'); },
+                    onError: (errors: Record<string, string>) => { toast.error(errors.line || errors.is_active || 'No se pudo completar la operación.'); },
+                };
+                if (remove) router.delete('/admin/production-lines', { ...options, data: { id: line.id, delete_history: line.has_shift_runs } });
+                else router.put('/admin/production-lines/archive', { id: line.id, archived: !line.archived }, options);
+            },
+        });
+    }
 
     function changeStatus(line: ProductionLine) {
         const action = line.is_active
@@ -262,9 +289,10 @@ export default function ProductionLinesIndex({
                                 }}
                                 className="h-10 w-full cursor-pointer appearance-none rounded-lg border border-line bg-panel pr-10 pl-10 text-sm font-medium text-heading outline-none transition hover:bg-hover focus:border-accent focus:ring-2 focus:ring-accent/20 @xl:w-48"
                             >
-                                <option value="all">Todos los estados</option>
+                                <option value="all">Sin archivar</option>
                                 <option value="active">Activas</option>
                                 <option value="inactive">Inactivas</option>
+                                <option value="archived">Archivadas</option>
                             </select>
                             <ChevronDown
                                 size={16}
@@ -345,7 +373,7 @@ export default function ProductionLinesIndex({
                             >
                                 <span className="size-1.5 rounded-full bg-current" />
 
-                                {line.is_active
+                                {line.archived ? 'Archivada' : line.is_active
                                     ? 'Activa'
                                     : 'Inactiva'}
                             </span>
@@ -398,6 +426,7 @@ export default function ProductionLinesIndex({
                                               )) + 'px';
                                 }}
                             >
+                                {!line.archived && <>
                                 <button
                                     type="button"
                                     className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition hover:bg-hover"
@@ -430,6 +459,16 @@ export default function ProductionLinesIndex({
                                     {line.is_active
                                         ? 'Desactivar'
                                         : 'Reactivar'}
+                                </button>
+                                </>}
+                                <button type="button" className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-hover"
+                                    onClick={event => { event.currentTarget.parentElement?.hidePopover(); manageLine(line, false); }}>
+                                    {line.archived ? <ArchiveRestore size={16} /> : <Archive size={16} />}
+                                    {line.archived ? 'Restaurar' : 'Archivar'}
+                                </button>
+                                <button type="button" className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-danger hover:bg-hover"
+                                    onClick={event => { event.currentTarget.parentElement?.hidePopover(); manageLine(line, true); }}>
+                                    <Trash2 size={16} /> Eliminar
                                 </button>
                             </div>
                         </article>

@@ -80,6 +80,13 @@ async fn admin_manages_lines_without_losing_assignments_or_shift_history(app: Ap
         .json(&disable)
         .await
         .assert_invalid(&["is_active"]);
+    let archive = "/admin/production-lines/archive";
+    let archive_line = json!({"id":id, "archived":true});
+    app.put(archive)
+        .acting_as(&admin)
+        .json(&archive_line)
+        .await
+        .assert_invalid(&["is_active"]);
     db::query!("UPDATE shift_runs SET status = 'demo' WHERE production_line_id = {id}")
         .update()
         .await?;
@@ -104,6 +111,60 @@ async fn admin_manages_lines_without_losing_assignments_or_shift_history(app: Ap
             .scalar::<i64>()
             .await?,
         Some(1)
+    );
+    app.put(archive)
+        .acting_as(&admin)
+        .json(&archive_line)
+        .await
+        .assert_redirect_to(path);
+    app.put(status)
+        .acting_as(&admin)
+        .json(&json!({"id":id,"is_active":true}))
+        .await
+        .assert_invalid(&["is_active"]);
+    app.delete(path)
+        .acting_as(&admin)
+        .json(&json!({"id":id}))
+        .await
+        .assert_invalid(&["line"]);
+    app.put(archive)
+        .acting_as(&admin)
+        .json(&json!({"id":id,"archived":false}))
+        .await
+        .assert_redirect_to(path);
+    assert_eq!(
+        db::query!("SELECT archived_at IS NULL AND NOT is_active FROM production_lines WHERE id = {id}")
+            .scalar::<bool>()
+            .await?,
+        Some(true)
+    );
+    app.put(archive).acting_as(&admin).json(&archive_line).await.assert_redirect_to(path);
+    let actor = admin.id as i64;
+    db::query!("INSERT INTO production_targets (shift_run_id, created_by, start_time, end_time, target_qty)
+        SELECT id, {actor}, NOW(), NOW() + INTERVAL '1 hour', 10 FROM shift_runs WHERE production_line_id = {id}").insert().await?;
+    db::query!("INSERT INTO hourly_production_logs (shift_run_id, recorded_by, start_time, end_time, target_qty, ok_qty, ng_qty)
+        SELECT id, {actor}, NOW(), NOW() + INTERVAL '1 hour', 10, 8, 2 FROM shift_runs WHERE production_line_id = {id}").insert().await?;
+    app.delete(path).acting_as(&admin).json(&json!({"id":id,"delete_history":true})).await.assert_redirect_to(path);
+    assert_eq!(db::query!("SELECT id FROM production_lines WHERE id = {id}").scalar::<i64>().await?, None);
+    app.post(path)
+        .acting_as(&admin)
+        .json(&json!({"name":"Vacía","code":"EMPTY","staff_ids":[]}))
+        .await
+        .assert_redirect_to(path);
+    let empty = db::query!("SELECT id FROM production_lines WHERE code = 'EMPTY'")
+        .scalar::<i64>()
+        .await?
+        .unwrap();
+    app.delete(path)
+        .acting_as(&admin)
+        .json(&json!({"id":empty}))
+        .await
+        .assert_redirect_to(path);
+    assert_eq!(
+        db::query!("SELECT id FROM production_lines WHERE id = {empty}")
+            .scalar::<i64>()
+            .await?,
+        None
     );
     Ok(())
 }

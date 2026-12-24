@@ -207,6 +207,7 @@ async fn get_line_overview(
         WHERE current_user_data.id = {id}
         AND current_role_data.slug = 'admin'
         AND p.is_active = true
+        AND l.archived_at IS NULL
         GROUP BY l.id, l.name, l.code, l.is_active
         ORDER BY l.is_active DESC, l.name"
     )
