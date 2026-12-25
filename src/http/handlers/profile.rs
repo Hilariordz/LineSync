@@ -1,13 +1,15 @@
 use laravel::auth::{Auth, Authenticated};
-use laravel::db;
 use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::validation::invalid;
 use serde_json::json;
 
-use crate::http::handlers::dashboard::get_dashboard_scope;
-use crate::http::handlers::auth::get_role_slug;
+use crate::http::handlers::profile_photo;
 use crate::models::User;
+use crate::repositories::auth::get_role_slug;
+use crate::repositories::dashboard::get_dashboard_scope;
+use crate::repositories::profile as repository;
 
 pub async fn show(
     user: Authenticated<User>,
@@ -21,24 +23,18 @@ pub async fn show(
         _ => return Err(laravel::abort(403)),
     };
 
-    let id = user.id as i64;
-
-    let plant = db::query!(
-        "SELECT p.name
-         FROM plants p
-         JOIN users u ON u.plant_id = p.id
-         WHERE u.id = {id}"
-    )
-    .scalar::<String>()
-    .await?;
+    let plant = repository::get_plant_name(&user)
+        .await?
+        .ok_or_else(|| laravel::abort(403))?;
 
     let scope = get_dashboard_scope(&user).await?;
-    let photo = super::profile_photo::url(&user).await?;
+
+    let photo = profile_photo::url(&user).await?;
 
     Ok(inertia::render("Profile/Index", props! {
+        title => "Mi perfil",
         plant => plant,
         dashboardScope => scope,
-        title => "Mi perfil",
         auth => json!({
             "id": user.id,
             "name": &user.name,
@@ -58,7 +54,12 @@ pub struct UpdateProfile {
     name: String,
 
     #[transform(lowercase)]
-    #[validate(required, email, max_length(255), unique(User::email, ignore = user))]
+    #[validate(
+        required,
+        email,
+        max_length(255),
+        unique(User::email, ignore = user)
+    )]
     email: String,
 
     #[validate(required, current_password)]
@@ -71,34 +72,27 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     let slug = get_role_slug(&user).await?;
 
-    if !matches!(
-        slug.as_deref(),
-        Some("admin" | "supervisor" | "leader")
-    ) {
+    if slug.is_none() {
         return Err(laravel::abort(403));
     }
 
-    let id = user.id as i64;
     let name = form.name.trim().to_string();
+
     let email = form.email;
+
     let _ = form.current_password;
 
     if name.is_empty() {
-        return Err(laravel::abort(422));
+        invalid!(
+            name => "Ingresa tu nombre completo."
+        );
     }
 
-    db::query!(
-        "UPDATE users
-         SET name = {name},
-             email_verified_at = CASE
-                 WHEN email <> {email} THEN NULL
-                 ELSE email_verified_at
-             END,
-             email = {email},
-             updated_at = NOW()
-         WHERE id = {id}"
+    repository::update_profile(
+        &user,
+        name,
+        email,
     )
-    .update()
     .await?;
 
     Ok(Redirect::to("/profile"))
@@ -121,10 +115,7 @@ pub async fn update_password(
 ) -> laravel::Result<Redirect> {
     let slug = get_role_slug(&user).await?;
 
-    if !matches!(
-        slug.as_deref(),
-        Some("admin" | "supervisor" | "leader")
-    ) {
+    if slug.is_none() {
         return Err(laravel::abort(403));
     }
 

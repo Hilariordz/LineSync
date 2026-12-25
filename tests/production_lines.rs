@@ -103,7 +103,7 @@ async fn admin_manages_lines_without_losing_assignments_or_shift_history(app: Ap
     );
     app.put(status)
         .acting_as(&admin)
-        .json(&json!({"id":id,"is_active":true}))
+        .json(json!({"id":id,"is_active":true}))
         .await
         .assert_redirect_to(path);
     assert_eq!(
@@ -119,17 +119,17 @@ async fn admin_manages_lines_without_losing_assignments_or_shift_history(app: Ap
         .assert_redirect_to(path);
     app.put(status)
         .acting_as(&admin)
-        .json(&json!({"id":id,"is_active":true}))
+        .json(json!({"id":id,"is_active":true}))
         .await
         .assert_invalid(&["is_active"]);
     app.delete(path)
         .acting_as(&admin)
-        .json(&json!({"id":id}))
+        .json(json!({"id":id}))
         .await
         .assert_invalid(&["line"]);
     app.put(archive)
         .acting_as(&admin)
-        .json(&json!({"id":id,"archived":false}))
+        .json(json!({"id":id,"archived":false}))
         .await
         .assert_redirect_to(path);
     assert_eq!(
@@ -144,11 +144,11 @@ async fn admin_manages_lines_without_losing_assignments_or_shift_history(app: Ap
         SELECT id, {actor}, NOW(), NOW() + INTERVAL '1 hour', 10 FROM shift_runs WHERE production_line_id = {id}").insert().await?;
     db::query!("INSERT INTO hourly_production_logs (shift_run_id, recorded_by, start_time, end_time, target_qty, ok_qty, ng_qty)
         SELECT id, {actor}, NOW(), NOW() + INTERVAL '1 hour', 10, 8, 2 FROM shift_runs WHERE production_line_id = {id}").insert().await?;
-    app.delete(path).acting_as(&admin).json(&json!({"id":id,"delete_history":true})).await.assert_redirect_to(path);
+    app.delete(path).acting_as(&admin).json(json!({"id":id,"delete_history":true})).await.assert_redirect_to(path);
     assert_eq!(db::query!("SELECT id FROM production_lines WHERE id = {id}").scalar::<i64>().await?, None);
     app.post(path)
         .acting_as(&admin)
-        .json(&json!({"name":"Vacía","code":"EMPTY","staff_ids":[]}))
+        .json(json!({"name":"Vacía","code":"EMPTY","staff_ids":[]}))
         .await
         .assert_redirect_to(path);
     let empty = db::query!("SELECT id FROM production_lines WHERE code = 'EMPTY'")
@@ -157,7 +157,7 @@ async fn admin_manages_lines_without_losing_assignments_or_shift_history(app: Ap
         .unwrap();
     app.delete(path)
         .acting_as(&admin)
-        .json(&json!({"id":empty}))
+        .json(json!({"id":empty}))
         .await
         .assert_redirect_to(path);
     assert_eq!(

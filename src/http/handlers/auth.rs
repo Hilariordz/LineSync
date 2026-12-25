@@ -1,10 +1,12 @@
 use laravel::auth::Auth;
-use laravel::db;
 use laravel::hash::Password;
 use laravel::inertia::{self, Inertia, Page, props};
 use laravel::prelude::*;
+use laravel::validation::invalid;
 
 use crate::models::User;
+
+pub use crate::repositories::auth::get_role_slug;
 
 #[laravel::auth::page(login)]
 pub async fn show_login() -> Page {
@@ -27,22 +29,6 @@ pub struct Login {
     remember: bool,
 }
 
-pub async fn get_role_slug(user: &User) -> laravel::Result<Option<String>> {
-    let Some(role_id) = user.role_id else {
-        return Ok(None);
-    };
-
-    let role_id = role_id as i64;
-
-    let role = db::query!(
-        "SELECT slug FROM roles WHERE id = {role_id}"
-    )
-    .scalar::<String>()
-    .await?;
-
-    Ok(role)
-}
-
 pub async fn login(
     auth: Auth<User>,
     form: Valid<Login>,
@@ -52,20 +38,28 @@ pub async fn login(
         .remember(form.remember)
         .await?;
 
-    if !user.is_active {
-        auth.logout().await?;
-        laravel::validation::invalid!(email => "No se pudo iniciar sesión con estas credenciales.");
-    }
+    let role = match get_role_slug(&user).await {
+        Ok(role) => role,
+        Err(error) => {
+            auth.logout().await?;
 
-    let role = get_role_slug(&user).await?;
+            return Err(error);
+        }
+    };
 
     let destination = match role.as_deref() {
         Some("admin") => "/admin/dashboard",
+
         Some("supervisor") => "/supervisor/dashboard",
+
         Some("leader") => "/leader/dashboard",
+
         _ => {
             auth.logout().await?;
-            return Err(laravel::abort(403));
+
+            invalid!(
+                email => "No se pudo iniciar sesión con estas credenciales."
+            );
         }
     };
 

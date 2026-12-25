@@ -1,10 +1,10 @@
 use laravel::auth::Auth;
 use laravel::http::{Next, Request, Response, middleware};
 
-use crate::http::handlers::auth::get_role_slug;
 use crate::models::User;
+use crate::repositories::auth::get_role_slug;
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub enum RequiredRole {
     Admin,
     Supervisor,

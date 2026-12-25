@@ -37,7 +37,7 @@ async fn admin_manages_accounts_in_the_directory(app: Application) -> laravel::R
     let status = format!("{path}/status");
     app.put(&path)
         .acting_as(&admin)
-        .json(&json!({"name":"Nuevo nombre","email":"nuevo@example.test",
+        .json(json!({"name":"Nuevo nombre","email":"nuevo@example.test",
         "role":"supervisor","line_ids":[]}))
         .await
         .assert_redirect_to("/admin/users");
@@ -46,7 +46,7 @@ async fn admin_manages_accounts_in_the_directory(app: Application) -> laravel::R
     assert_eq!(user.plant_id, admin.plant_id);
     app.put(&status)
         .acting_as(&admin)
-        .json(&json!({"is_active":false}))
+        .json(json!({"is_active":false}))
         .await
         .assert_redirect_to("/admin/users");
     let suspended = User::find_or_fail(user.id).await?;
@@ -56,12 +56,12 @@ async fn admin_manages_accounts_in_the_directory(app: Application) -> laravel::R
         .await
         .assert_redirect_to("/login");
     app.post("/login")
-        .json(&json!({"email":"nuevo@example.test","password":"primera-clave-segura"}))
+        .json(json!({"email":"nuevo@example.test","password":"primera-clave-segura"}))
         .await
         .assert_invalid(&["email"]);
     app.put(&status)
         .acting_as(&admin)
-        .json(&json!({"is_active":true}))
+        .json(json!({"is_active":true}))
         .await
         .assert_redirect_to("/admin/users");
     assert!(User::find_or_fail(user.id).await?.is_active);
@@ -87,7 +87,7 @@ async fn administrative_mutations_are_scoped_and_atomic(app: Application) -> lar
         .assert_invalid(&["account"]);
     app.post("/admin/users")
         .acting_as(&admin)
-        .json(&json!({"name":"Invalid","email":"invalid@example.test",
+        .json(json!({"name":"Invalid","email":"invalid@example.test",
         "role":"leader","password":"primera-clave-segura","line_ids":[-1]}))
         .await
         .assert_invalid(&["line_ids"]);
